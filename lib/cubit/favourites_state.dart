@@ -18,16 +18,17 @@ final class FavouritesLoaded extends FavouritesState {
     required this.people,
     required this.uuids,
     required this.count,
+    this.notes = const {},
     this.query = '',
   });
 
-  /// What the favourites screen shows (filtered by the search, newest first).
-  final List<Person> people;
-
-  /// uuids of ALL favourites. Stars check this set: fast, no DB call per row.
-  final Set<String> uuids;
-
+  final List<Person> people;   // shown list (filtered by search)
+  final Set<String> uuids;     // ALL favourite uuids, for the stars
   final int count;
+
+  /// uuid -> note, for favourites that have one (T19).
+  final Map<String, String> notes;
+
   final String query;
 
   bool isFavourite(String uuid) => uuids.contains(uuid);

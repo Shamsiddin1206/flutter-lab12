@@ -61,3 +61,50 @@ It is an XML file. Every key has the prefix "flutter.", e.g.
 **Q4. Uninstall and install again.**
 All settings were gone (defaults and a new seed), because uninstalling deletes
 the app's data folder, including the prefs file. <confirm on your phone>
+
+## Part 5
+
+**T16: my choice for birthday:** TEXT with ISO-8601 in UTC
+("1992-03-08T15:13:16.688Z"). It is readable in the database, sorts correctly
+as text, and DateTime.parse reads it back exactly. The other new columns:
+latitude and longitude are REAL, id_value is nullable TEXT.
+(My phone never had an older version of the database, so the first install
+of Part 5 created the full table and no uninstall was needed.)
+
+**Q1. Search with the text interpolated into the SQL, search O'Brien.**
+The SQL becomes `... LIKE '%O'Brien%'`: the apostrophe closes the string
+early and SQLite throws "DatabaseException: near "Brien": syntax error".
+Worse, crafted input could change the query itself (SQL injection).
+With whereArgs the SQL text stays `first_name LIKE ? OR last_name LIKE ?`
+and the value is bound separately as data, so any character is safe.
+My test `search("O'Bri")` proves it works.
+
+**Q2. After T16 an existing install fails with "no such column". Why?**
+onCreate runs only when the DB file does not exist. A phone that already had
+the old file never runs the new CREATE TABLE, so the new columns are missing.
+Two fixes: (a) uninstall / clear app data so onCreate runs again, or
+(b) raise the database version and ALTER the table in onUpgrade.
+Only (b) is acceptable for real users, because (a) deletes all their data.
+That is what I did in T19: version 2 + `ALTER TABLE favourites ADD COLUMN note TEXT`.
+
+**Q3. Why store the whole person and not only the uuid?**
+The API cannot return one person by uuid and stores nothing. With only the
+uuid, the favourites screen would have nothing to show, and nothing would
+work offline.
+
+**Q4. SELECT nat, COUNT(*) FROM favourites GROUP BY nat**
+Ran on a copy of the phone's database (pulled with
+`adb exec-out run-as com.example.people_book cat databases/people_book.db`):
+
+| nat | COUNT(*) |
+|-----|----------|
+| CH  | 1        |
+| DE  | 1        |
+| FI  | 2        |
+
+GROUP BY puts the rows into one group per nationality and COUNT(*) counts the
+rows in each group, so SQLite does the counting and Dart doesn't have to.
+
+**T19 migration check:** the people starred under database version 1 were
+still there after upgrading to version 2 without uninstalling, and notes
+could be added to them. onUpgrade kept every row.

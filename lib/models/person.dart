@@ -17,6 +17,7 @@ class Person {
     required this.latitude,
     required this.longitude,
     this.idValue,
+    this.note, // T19: only favourites have one; never comes from the API
   });
 
   final String uuid;
@@ -35,9 +36,11 @@ class Person {
   final double latitude;
   final double longitude;
   final String? idValue;
+  final String? note; // T19
 
   String get fullName => '$firstName $lastName';
 
+  // ---------- Network: nested JSON -> Person ----------
   factory Person.fromJson(Map<String, dynamic> json) {
     final name = json['name'] as Map<String, dynamic>;
     final location = json['location'] as Map<String, dynamic>;
@@ -68,7 +71,7 @@ class Person {
 
   static double _toDouble(Object? value) => double.parse(value.toString());
 
-  // SQLite only has NULL, INTEGER, REAL, TEXT, BLOB: no bool, no DateTime.
+  // ---------- Database: Person <-> one flat row ----------
   Map<String, Object?> toMap() => {
         'uuid': uuid,
         'first_name': firstName,
@@ -82,11 +85,11 @@ class Person {
         'age': age,
         'thumbnail': thumbnail,
         'picture': picture,
-        // T16: DateTime -> ISO-8601 TEXT in UTC, e.g. "1992-03-08T15:13:16.688Z"
-        'birthday': birthday.toUtc().toIso8601String(),
-        'latitude': latitude,   // REAL
-        'longitude': longitude, // REAL
-        'id_value': idValue,    // TEXT, may be NULL
+        'birthday': birthday.toUtc().toIso8601String(), // T16: ISO-8601 TEXT
+        'latitude': latitude,
+        'longitude': longitude,
+        'id_value': idValue,
+        'note': note, // T19
       };
 
   factory Person.fromMap(Map<String, Object?> row) => Person(
@@ -106,5 +109,6 @@ class Person {
         latitude: (row['latitude'] as num).toDouble(),
         longitude: (row['longitude'] as num).toDouble(),
         idValue: row['id_value'] as String?,
+        note: row['note'] as String?, // T19
       );
 }

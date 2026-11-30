@@ -9,12 +9,14 @@ class FavouritesDb {
 
   static const _table = 'favourites';
 
+  static const _version = 2;
+
   static Future<FavouritesDb> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
     final db = await f.openDatabase(
       path ?? join(await f.getDatabasesPath(), 'people_book.db'),
       options: OpenDatabaseOptions(
-        version: 1, // onCreate runs only when the file does not exist yet
+        version: _version,
         onCreate: (db, version) => db.execute('''
           CREATE TABLE $_table (
             uuid       TEXT PRIMARY KEY,
@@ -33,8 +35,14 @@ class FavouritesDb {
             latitude   REAL NOT NULL,
             longitude  REAL NOT NULL,
             id_value   TEXT,
-            saved_at   INTEGER NOT NULL
+            saved_at   INTEGER NOT NULL,
+            note       TEXT
           )'''),
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            await db.execute('ALTER TABLE $_table ADD COLUMN note TEXT');
+          }
+        },
       ),
     );
     return FavouritesDb(db);
@@ -46,18 +54,17 @@ class FavouritesDb {
           ...person.toMap(),
           'saved_at': (savedAt ?? DateTime.now()).millisecondsSinceEpoch,
         },
-        conflictAlgorithm: ConflictAlgorithm.replace, // same uuid -> replace
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
   Future<List<Person>> all() async {
-    final rows = await _db.query(_table, orderBy: 'saved_at DESC'); // newest first
+    final rows = await _db.query(_table, orderBy: 'saved_at DESC');
     return rows.map(Person.fromMap).toList();
   }
 
   Future<void> remove(String uuid) =>
-      _db.delete(_table, where: 'uuid = ?', whereArgs: [uuid]); // always ?
+      _db.delete(_table, where: 'uuid = ?', whereArgs: [uuid]);
 
-  // ---- T17 ----
   Future<bool> isFavourite(String uuid) async {
     final rows = await _db.query(
       _table,
@@ -82,6 +89,13 @@ class FavouritesDb {
     );
     return rows.map(Person.fromMap).toList();
   }
+
+  Future<void> updateNote(String uuid, String? note) => _db.update(
+        _table,
+        {'note': (note == null || note.trim().isEmpty) ? null : note.trim()},
+        where: 'uuid = ?',
+        whereArgs: [uuid],
+      );
 
   Future<void> close() => _db.close();
 }

@@ -23,6 +23,10 @@ class FavouritesCubit extends Cubit<FavouritesState> {
         people: shown,
         uuids: {for (final p in all) p.uuid},
         count: count,
+        notes: {
+          for (final p in all)
+            if (p.note case final String note) p.uuid: note,
+        },
         query: _query,
       ));
     } on DatabaseException catch (e) {
@@ -30,7 +34,6 @@ class FavouritesCubit extends Cubit<FavouritesState> {
     }
   }
 
-  /// T18: add or remove, then reload. The DB is the single source of truth.
   Future<void> toggle(Person person) async {
     final current = state;
     final isFav = current is FavouritesLoaded
@@ -44,8 +47,6 @@ class FavouritesCubit extends Cubit<FavouritesState> {
     await load();
   }
 
-  /// Swipe to delete. Flutter needs the dismissed row gone IMMEDIATELY,
-  /// so we drop it from the state first, then delete it in the DB.
   Future<void> remove(String uuid) async {
     final current = state;
     if (current is FavouritesLoaded) {
@@ -53,10 +54,17 @@ class FavouritesCubit extends Cubit<FavouritesState> {
         people: current.people.where((p) => p.uuid != uuid).toList(),
         uuids: {...current.uuids}..remove(uuid),
         count: current.count - 1,
+        notes: current.notes,
         query: current.query,
       ));
     }
     await _db.remove(uuid);
+    await load();
+  }
+
+  /// T19
+  Future<void> updateNote(String uuid, String note) async {
+    await _db.updateNote(uuid, note);
     await load();
   }
 
