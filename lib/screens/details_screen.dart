@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/person.dart';
+import '../widgets/favourite_star.dart';
 import '../widgets/person_avatar.dart';
 
 class DetailsScreen extends StatelessWidget {
@@ -11,7 +12,10 @@ class DetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(person.fullName)),
+      appBar: AppBar(
+        title: Text(person.fullName),
+        actions: [FavouriteStar(person: person)],
+      ),
       body: PersonDetails(person: person),
     );
   }

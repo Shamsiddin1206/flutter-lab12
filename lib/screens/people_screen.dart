@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubit/people_cubit.dart';
 import '../models/person.dart';
+import '../widgets/favourite_star.dart';
 import '../widgets/person_tile.dart';
 import 'details_screen.dart';
+import 'favourites_screen.dart';
 import 'settings_screen.dart';
 
 class PeopleScreen extends StatelessWidget {
@@ -17,14 +19,22 @@ class PeopleScreen extends StatelessWidget {
         title: const Text('People'),
         actions: [
           IconButton(
+            tooltip: 'Favourites',
+            icon: const Icon(Icons.star_outline),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const FavouritesScreen()),
+            ),
+          ),
+          IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-              ),
+            ),
           ),
         ],
       ),
+      // The screen only DRAWS states. It never calls the API itself.
       body: BlocBuilder<PeopleCubit, PeopleState>(
         builder: (context, state) => switch (state) {
           PeopleLoading() => const Center(child: CircularProgressIndicator()),
@@ -54,6 +64,7 @@ class _PeopleList extends StatelessWidget {
           final person = state.people[index];
           return PersonTile(
             person: person,
+            trailing: FavouriteStar(person: person),
             onTap: () => _openDetails(context, person),
           );
         },
@@ -106,7 +117,7 @@ class _ErrorView extends StatelessWidget {
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
             FilledButton(
-              // Retry = load() with NO new seed -> the same people as before.
+              // Retry = load() with the same stored seed -> the same people.
               onPressed: () => context.read<PeopleCubit>().load(),
               child: const Text('Retry'),
             ),
