@@ -25,3 +25,15 @@ result set, so the app must send the same seed AND the same filters for every pa
 **Q5. info has no total:**
 info only has seed, results, page and version. We never know the last page,
 so "Load more" always stays visible. The generator never runs out of people.
+
+## Part 2
+
+**Q1. latitude arrives as "-69.8246". What does `as double` do?**
+It throws a TypeError at runtime ("String is not a subtype of double"),
+because `as` only checks the type, it does not convert. The right call is
+`double.parse(value.toString())`.
+
+**Q2. Why ignore login.password and the hashes?**
+Every key you parse is a place where the app can crash if the API changes.
+Keys you never read cannot break you. Data you don't need (especially
+passwords) should not be kept in memory or saved. We don't even request it (inc=).
