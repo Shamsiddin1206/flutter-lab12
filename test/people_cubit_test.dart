@@ -6,14 +6,19 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:people_book/cubit/people_cubit.dart';
 import 'package:people_book/data/people_api.dart';
+import 'package:people_book/data/settings_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final fixture = File('test/fixtures/people.json').readAsStringSync();
-
-  // The real server says the body is UTF-8, so the fake one must say it too.
-  // Without this header http.Response uses Latin-1 and crashes on names
-  // written in other alphabets.
   const jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
+  late SettingsStore settings;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({}); // fake, in-memory preferences
+    settings = SettingsStore(await SharedPreferences.getInstance());
+  });
 
   blocTest<PeopleCubit, PeopleState>(
     'load() emits Loading then Loaded',
@@ -21,6 +26,7 @@ void main() {
       PeopleApi(
         client: MockClient((_) async => http.Response(fixture, 200, headers: jsonHeaders)),
       ),
+      settings,
     ),
     act: (cubit) => cubit.load(),
     expect: () => [isA<PeopleLoading>(), isA<PeopleLoaded>()],
@@ -32,6 +38,7 @@ void main() {
       PeopleApi(
         client: MockClient((_) async => http.Response('down', 503, headers: jsonHeaders)),
       ),
+      settings,
     ),
     act: (cubit) => cubit.load(),
     expect: () => [isA<PeopleLoading>(), isA<PeopleError>()],

@@ -37,3 +37,27 @@ because `as` only checks the type, it does not convert. The right call is
 Every key you parse is a place where the app can crash if the API changes.
 Keys you never read cannot break you. Data you don't need (especially
 passwords) should not be kept in memory or saved. We don't even request it (inc=).
+
+## Part 4
+
+**Q1. Belongs in shared_preferences or not?**
+- Theme: belongs, one small bool read at startup.
+- Login token: does NOT belong, prefs is a plain unencrypted file → use
+  flutter_secure_storage (Android Keystore).
+- 500 favourite people: does NOT belong, structured records we sort, search
+  and count → a database.
+- Last seed: belongs, one small string.
+
+**Q2. Misspell a key in one getter.**
+The compiler says nothing, a key is just a String. The getter reads a key
+that was never written, gets null and returns the default. The user changes
+the setting, and after a restart it is back to the default. A silent bug.
+
+**Q3. Device Explorer.**
+/data/data/com.example.people_book/shared_prefs/FlutterSharedPreferences.xml
+It is an XML file. Every key has the prefix "flutter.", e.g.
+<boolean name="flutter.dark_mode" value="true" />  <paste what you saw>
+
+**Q4. Uninstall and install again.**
+All settings were gone (defaults and a new seed), because uninstalling deletes
+the app's data folder, including the prefs file. <confirm on your phone>
